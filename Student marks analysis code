@@ -1,0 +1,183 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+#define MAX 50
+#define PASS 50
+
+int readInt(const char *msg, int low, int high)
+{
+    int value, ch, got;
+
+    while (1) {
+        printf("%s", msg);
+        got = scanf("%d", &value);
+        if (got == EOF)
+            exit(0);
+        while ((ch = getchar()) != '\n' && ch != EOF)
+            ;
+        if (got == 1 && value >= low && value <= high)
+            return value;
+        printf("Invalid input. Enter %d to %d.\n", low, high);
+    }
+}
+
+int findRoll(const int roll[], int n, int key)
+{
+    int i;
+
+    for (i = 0; i < n; i++)
+        if (roll[i] == key)
+            return i;
+    return -1;
+}
+
+char grade(int mark)
+{
+    if (mark >= 90) return 'O';
+    if (mark >= 80) return 'A';
+    if (mark >= 70) return 'B';
+    if (mark >= 60) return 'C';
+    if (mark >= PASS) return 'D';
+    return 'F';
+}
+
+int enterMarks(int roll[], int mark[])
+{
+    int i, r, n;
+
+    n = readInt("Number of students: ", 1, MAX);
+    for (i = 0; i < n; i++) {
+        printf("\nStudent %d\n", i + 1);
+        r = readInt("Roll number: ", 1, 9999);
+        while (findRoll(roll, i, r) != -1) {
+            printf("Roll number already entered.\n");
+            r = readInt("Roll number: ", 1, 9999);
+        }
+        roll[i] = r;
+        mark[i] = readInt("Marks (0-100): ", 0, 100);
+    }
+    return n;
+}
+
+void showStudent(int roll, int mark)
+{
+    printf("%-8d %-6d %-6c %s\n", roll, mark, grade(mark),
+           mark >= PASS ? "Pass" : "Fail");
+}
+
+void displayAll(const int roll[], const int mark[], int n)
+{
+    int i;
+
+    printf("\nRoll     Marks Grade Result\n");
+    for (i = 0; i < n; i++)
+        showStudent(roll[i], mark[i]);
+}
+
+void classSummary(const int roll[], const int mark[], int n)
+{
+    int i, sum = 0, high = 0, low = 0, passed = 0, above = 0;
+    float avg;
+
+    for (i = 0; i < n; i++) {
+        sum += mark[i];
+        if (mark[i] > mark[high]) high = i;
+        if (mark[i] < mark[low]) low = i;
+        if (mark[i] >= PASS) passed++;
+    }
+
+    avg = (float)sum / n;
+
+    for (i = 0; i < n; i++)
+        if (mark[i] > avg)
+            above++;
+
+    printf("\nClass average : %.2f\n", avg);
+    printf("Highest mark : %d (Roll %d)\n", mark[high], roll[high]);
+    printf("Lowest mark   : %d (Roll %d)\n", mark[low], roll[low]);
+    printf("Passed/Failed : %d/%d\n", passed, n - passed);
+    printf("Pass percent : %.2f%%\n", passed * 100.0f / n);
+    printf("Above average : %d\n", above);
+}
+
+void gradeCount(const int mark[], int n)
+{
+    const char letter[6] = {'O', 'A', 'B', 'C', 'D', 'F'};
+    int count[6] = {0};
+    int i, j;
+
+    for (i = 0; i < n; i++)
+        for (j = 0; j < 6; j++)
+            if (grade(mark[i]) == letter[j])
+                count[j]++;
+
+    printf("\nGrade Students\n");
+    for (j = 0; j < 6; j++)
+        printf("%-6c %d\n", letter[j], count[j]);
+}
+
+void searchStudent(const int roll[], const int mark[], int n)
+{
+    int key = readInt("Roll number to search: ", 1, 9999);
+    int pos = findRoll(roll, n, key);
+
+    if (pos == -1) {
+        printf("Roll number %d not found.\n", key);
+        return;
+    }
+
+    printf("\nRoll     Marks Grade Result\n");
+    showStudent(roll[pos], mark[pos]);
+}
+
+void rankList(const int roll[], const int mark[], int n)
+{
+    int r[MAX], m[MAX];
+    int i, j, t;
+
+    for (i = 0; i < n; i++) {
+        r[i] = roll[i];
+        m[i] = mark[i];
+    }
+
+    for (i = 0; i < n - 1; i++)
+        for (j = 0; j < n - 1 - i; j++)
+            if (m[j] < m[j + 1]) {
+                t = m[j]; m[j] = m[j + 1]; m[j + 1] = t;
+                t = r[j]; r[j] = r[j + 1]; r[j + 1] = t;
+            }
+
+    printf("\nRank Roll      Marks\n");
+    for (i = 0; i < n; i++)
+        printf("%-5d %-8d %d\n", i + 1, r[i], m[i]);
+}
+
+int main(void)
+{
+    int roll[MAX], mark[MAX];
+    int n = 0, choice;
+
+    do {
+        printf("\n=== STUDENT MARKS ANALYSIS ===\n");
+        printf("1. Enter marks\n2. Display all\n3. Class summary\n");
+        printf("4. Grade count\n5. Search student\n6. Rank list\n0. Exit\n");
+        choice = readInt("Choice: ", 0, 6);
+
+        if (choice >= 2 && n == 0) {
+            printf("Enter marks first (option 1).\n");
+            continue;
+        }
+
+        switch (choice) {
+        case 1: n = enterMarks(roll, mark);    break;
+        case 2: displayAll(roll, mark, n);     break;
+        case 3: classSummary(roll, mark, n);   break;
+        case 4: gradeCount(mark, n);           break;
+        case 5: searchStudent(roll, mark, n);  break;
+        case 6: rankList(roll, mark, n);       break;
+        case 0: printf("Thank you.\n");        break;
+        }
+    } while (choice != 0);
+
+    return 0;
+}
